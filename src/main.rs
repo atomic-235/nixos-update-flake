@@ -379,6 +379,11 @@ fn update(paths: &Paths) -> Result<()> {
         .iter()
         .map(|name| name.strip_prefix("shared/").unwrap_or(name.as_str()))
         .collect();
+    if bare.is_empty() {
+        eprintln!("nixos-update: refreshing shared lock");
+    } else {
+        eprintln!("nixos-update: refreshing shared lock ({})", bare.join(", "));
+    }
     run(
         &mut runner
             .nix()
@@ -388,6 +393,7 @@ fn update(paths: &Paths) -> Result<()> {
         "nixos-update: shared lock update failed",
     )?;
 
+    eprintln!("nixos-update: updating dotfiles lock");
     run(
         &mut runner
             .nix()
@@ -395,6 +401,7 @@ fn update(paths: &Paths) -> Result<()> {
             .arg(&paths.nix_dir),
         "nixos-update: dotfiles lock update failed",
     )?;
+    eprintln!("nixos-update: updating shared inputs");
     run(
         &mut runner
             .nix()
@@ -404,8 +411,10 @@ fn update(paths: &Paths) -> Result<()> {
         "nixos-update: nested lock update failed",
     )?;
 
+    eprintln!("nixos-update: switching");
     full_switch(paths)?;
 
+    eprintln!("nixos-update: diffing system closures");
     run(
         &mut runner
             .command("nix")

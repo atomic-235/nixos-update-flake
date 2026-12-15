@@ -745,6 +745,29 @@ fn update_stops_when_the_dotfiles_lock_update_fails() {
 }
 
 #[test]
+fn update_announces_every_phase_on_stderr() {
+    let fx = Fixture::new(&["sudo", "nix", "git", "nixos-rebuild", "home-manager"]);
+    let out = fx.run(&["update"], &[]);
+    assert_success(&out);
+
+    let log = stderr(&out);
+    let phases = [
+        "nixos-update: refreshing shared lock (nvim-ai-complete-flake, swls-flake, tmux-flake)",
+        "nixos-update: updating dotfiles lock",
+        "nixos-update: updating shared inputs",
+        "nixos-update: switching",
+        "nixos-update: diffing system closures",
+    ];
+    let mut rest = log.as_str();
+    for phase in phases {
+        let index = rest
+            .find(phase)
+            .unwrap_or_else(|| panic!("missing {phase:?} in stderr:\n{log}"));
+        rest = &rest[index + phase.len()..];
+    }
+}
+
+#[test]
 fn nested_inputs_lists_direct_shared_inputs_without_nixpkgs() {
     assert_eq!(
         nested_inputs(METADATA),
